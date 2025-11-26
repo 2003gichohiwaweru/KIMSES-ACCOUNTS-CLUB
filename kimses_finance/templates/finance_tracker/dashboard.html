@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <!-- Statistics Cards -->
+    <div class="col-md-3 mb-4">
+        <div class="card stats-card">
+            <div class="card-body">
+                <h5 class="card-title">Total Records</h5>
+                <h2 class="text-primary">{{ total_records }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card stats-card">
+            <div class="card-body">
+                <h5 class="card-title">Total Received</h5>
+                <h2 class="text-success">KES {{ total_received }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card stats-card">
+            <div class="card-body">
+                <h5 class="card-title">Total Outstanding</h5>
+                <h2 class="text-danger">KES {{ total_outstanding }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card stats-card">
+            <div class="card-body">
+                <h5 class="card-title">Excel File</h5>
+                <small>
+                    {% if file_info.exists %}
+                        Last export: {{ file_info.last_modified|date:"m/d/Y, h:i A" }}
+                    {% else %}
+                        Not exported yet
+                    {% endif %}
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Action Buttons -->
+    <div class="col-12 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Quick Actions</h5>
+                <a href="{% url 'add_transaction' %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add New Transaction
+                </a>
+                <a href="{% url 'export_excel' %}" class="btn btn-success">
+                    <i class="fas fa-file-excel"></i> Export to Excel
+                </a>
+                <!-- Download Excel Button - Add this line -->
+                {% if file_info.exists %}
+                <a href="{% url 'download_excel' %}" class="btn btn-warning">
+                    <i class="fas fa-download"></i> Download Excel File
+                </a>
+                {% endif %}
+                <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#clientModal">
+                    <i class="fas fa-user-plus"></i> Add New Client
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> Transactions Preview (Sorted by Date)
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover transaction-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Client</th>
+                                <th>Machine Model</th>
+                                <th>Amount Charged</th>
+                                <th>Amount Paid</th>
+                                <th>Status</th>
+                                <th>Method</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in transactions %}
+                            <tr>
+                                <td>{{ transaction.date|date:"M d, Y" }}</td>
+                                <td>
+                                    <a href="{% url 'client_detail' transaction.client.client_id %}">
+                                        {{ transaction.client.name }}
+                                    </a>
+                                </td>
+                                <td>{{ transaction.machine_model }}</td>
+                                <td>KES {{ transaction.amount_charged }}</td>
+                                <td>KES {{ transaction.amount_paid }}</td>
+                                <td>
+                                    <span class="{% if transaction.payment_status == 'paid' %}paid-status{% elif transaction.payment_status == 'unpaid' %}unpaid-status{% else %}partial-status{% endif %}">
+                                        {{ transaction.get_payment_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ transaction.get_payment_method_display }}</td>
+                                <td>
+                                    <form method="post" action="{% url 'delete_transaction' transaction.transaction_id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure?')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center">No transactions found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Client Modal -->
+<div class="modal fade" id="clientModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Client</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="clientForm">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="id_name" class="form-label">Client Name *</label>
+                        <input type="text" class="form-control" id="id_name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_contact_info" class="form-label">Contact Information</label>
+                        <textarea class="form-control" id="id_contact_info" name="contact_info" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save Client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Handle client form submission
+document.getElementById('clientForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    fetch('{% url "add_client" %}', {
+        method: 'POST',
+        body: new FormData(this),
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Client added successfully!');
+            // Close modal using Bootstrap 5
+            var clientModal = bootstrap.Modal.getInstance(document.getElementById('clientModal'));
+            clientModal.hide();
+            location.reload();
+        } else {
+            alert('Error adding client: ' + JSON.stringify(data.errors));
+        }
+    })
+    .catch(error => {
+        alert('Error adding client: ' + error);
+    });
+});
+</script>
+{% endblock %}

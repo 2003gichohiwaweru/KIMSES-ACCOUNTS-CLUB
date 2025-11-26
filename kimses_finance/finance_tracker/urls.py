@@ -1,0 +1,14 @@
+
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.dashboard, name='dashboard'),
+    path('add-transaction/', views.add_transaction, name='add_transaction'),
+    path('add-client/', views.add_client, name='add_client'),
+    path('export-excel/', views.export_to_excel, name='export_excel'),
+    path('download-excel/', views.download_excel, name='download_excel'),  # Add this line
+    path('delete-transaction/<uuid:transaction_id>/', views.delete_transaction, name='delete_transaction'),
+    path('client/<uuid:client_id>/', views.client_detail, name='client_detail'),
+    path('api/clients/', views.get_clients_json, name='get_clients_json'),
+]
