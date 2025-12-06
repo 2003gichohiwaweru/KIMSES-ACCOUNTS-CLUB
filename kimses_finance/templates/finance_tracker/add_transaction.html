@@ -1,6 +1,8 @@
-
-
 {% extends 'base.html' %}
+
+{% block title %}
+    {% if is_edit %}Edit Transaction{% else %}Add New Transaction{% endif %} - Kimses Systems
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -8,7 +10,8 @@
         <div class="card">
             <div class="card-header">
                 <h4 class="card-title mb-0">
-                    <i class="fas fa-edit"></i> Enter New Transaction
+                    <i class="fas fa-edit"></i> 
+                    {% if is_edit %}Edit Transaction{% else %}Enter New Transaction{% endif %}
                 </h4>
             </div>
             <div class="card-body">
@@ -68,7 +71,8 @@
                     <div class="d-grid gap-2 d-md-flex justify-content-md-end">
                         <a href="{% url 'dashboard' %}" class="btn btn-secondary me-md-2">Cancel</a>
                         <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-save"></i> Save Transaction
+                            <i class="fas fa-save"></i> 
+                            {% if is_edit %}Update Transaction{% else %}Save Transaction{% endif %}
                         </button>
                     </div>
                 </form>
@@ -86,8 +90,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="clientForm">
+                {% csrf_token %}
                 <div class="modal-body">
-                    {% csrf_token %}
                     <div class="mb-3">
                         <label for="id_name" class="form-label">Client Name *</label>
                         <input type="text" class="form-control" id="id_name" name="name" required>
@@ -115,13 +119,17 @@ document.getElementById('clientForm').addEventListener('submit', function(e) {
     
     fetch('{% url "add_client" %}', {
         method: 'POST',
-        body: new FormData(this)
+        body: new FormData(this),
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
     })
     .then(response => response.json())
     .then(data => {
         if (data.success) {
             alert('Client added successfully! Please refresh the page to see the new client in the dropdown.');
-            $('#clientModal').modal('hide');
+            var clientModal = bootstrap.Modal.getInstance(document.getElementById('clientModal'));
+            clientModal.hide();
         } else {
             alert('Error adding client: ' + JSON.stringify(data.errors));
         }

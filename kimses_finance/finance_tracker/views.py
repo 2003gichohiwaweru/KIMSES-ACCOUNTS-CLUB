@@ -48,6 +48,26 @@ def add_transaction(request):
     
     return render(request, 'finance_tracker/add_transaction.html', {'form': form})
 
+def edit_transaction(request, transaction_id):
+    """Handle transaction editing"""
+    transaction = get_object_or_404(Transaction, transaction_id=transaction_id)
+    
+    if request.method == 'POST':
+        form = TransactionForm(request.POST, instance=transaction)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Transaction updated successfully!')
+            return redirect('dashboard')
+    else:
+        form = TransactionForm(instance=transaction)
+    
+    context = {
+        'form': form,
+        'transaction': transaction,
+        'is_edit': True,
+    }
+    return render(request, 'finance_tracker/add_transaction.html', context)
+
 def add_client(request):
     """Handle client creation via AJAX"""
     if request.method == 'POST':
@@ -123,6 +143,45 @@ def download_excel(request):
         messages.error(request, f'Error downloading Excel file: {str(e)}')
     
     return redirect('dashboard')
+
+def download_client_excel(request, client_id):
+    """Download Excel file for specific client"""
+    try:
+        client = get_object_or_404(Client, client_id=client_id)
+        transactions = Transaction.objects.filter(client=client).select_related('client')
+        
+        if transactions.exists():
+            # Create a custom filename for the client
+            filename = f"Kimses_Client_{client.name.replace(' ', '_')}_{client_id[:8]}.xlsx"
+            excel_handler = ExcelHandler(filename=filename)
+            
+            # Create Excel file with only this client's transactions
+            success = excel_handler.create_client_excel_file(client, transactions)
+            
+            if success:
+                file_info = excel_handler.get_file_info()
+                if file_info['exists']:
+                    # Read the file and create response
+                    with open(excel_handler.file_path, 'rb') as excel_file:
+                        response = HttpResponse(
+                            excel_file.read(),
+                            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                        )
+                        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+                        return response
+                else:
+                    messages.error(request, 'Client Excel file was not created successfully.')
+            else:
+                messages.error(request, 'Failed to create client Excel file.')
+        else:
+            messages.error(request, f'No transactions found for client: {client.name}')
+            
+    except Exception as e:
+        messages.error(request, f'Error downloading client Excel file: {str(e)}')
+        import traceback
+        print(f"Client Excel download error: {traceback.format_exc()}")
+    
+    return redirect('client_detail', client_id=client_id)
 
 def delete_transaction(request, transaction_id):
     """Delete a transaction"""
