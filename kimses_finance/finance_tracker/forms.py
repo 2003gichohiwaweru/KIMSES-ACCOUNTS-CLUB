@@ -1,5 +1,5 @@
 from django import forms
-from .models import Transaction, Client
+from .models import Transaction, Client, FinancialPeriod
 
 class ClientForm(forms.ModelForm):
     class Meta:
@@ -57,5 +57,29 @@ class TransactionForm(forms.ModelForm):
             'amount_paid': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'placeholder': '14000'
+            }),
+        }
+
+class FinancialPeriodForm(forms.ModelForm):
+    class Meta:
+        model = FinancialPeriod
+        fields = ['name', 'start_date', 'end_date', 'notes']
+        widgets = {
+            'name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'e.g., January 2025, Q1 2025'
+            }),
+            'start_date': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date'
+            }),
+            'end_date': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date'
+            }),
+            'notes': forms.Textarea(attrs={
+                'class': 'form-control',
+                'placeholder': 'Notes about this financial period',
+                'rows': 3
             }),
         }

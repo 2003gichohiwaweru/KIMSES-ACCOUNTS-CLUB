@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}Archived Transactions - Kimses Systems{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-archive"></i> 
+                    {% if period %}
+                        Archived Transactions: {{ period.name }}
+                    {% else %}
+                        All Archived Transactions
+                    {% endif %}
+                </h4>
+                <div>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary me-2">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                    {% if period %}
+                        <a href="{% url 'export_archive_excel' period.period_id %}" class="btn btn-success">
+                            <i class="fas fa-file-excel"></i> Export Archive
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Period Selector -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title">Select Archive Period</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a href="{% url 'view_archived_transactions' %}" class="btn btn-outline-primary {% if not period %}active{% endif %}">
+                                        All Periods
+                                    </a>
+                                    {% for p in periods %}
+                                    <a href="{% url 'view_archived_period' p.period_id %}" class="btn btn-outline-primary {% if period and period.period_id == p.period_id %}active{% endif %}">
+                                        {{ p.name }}
+                                    </a>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Archive Summary -->
+                {% if period %}
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card stats-card">
+                            <div class="card-body">
+                                <h6>Period</h6>
+                                <h5>{{ period.name }}</h5>
+                                <small>{{ period.start_date|date:"M d, Y" }} to {{ period.end_date|date:"M d, Y" }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card stats-card">
+                            <div class="card-body">
+                                <h6>Total Transactions</h6>
+                                <h3 class="text-primary">{{ total_records }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card stats-card">
+                            <div class="card-body">
+                                <h6>Total Received</h6>
+                                <h3 class="text-success">KES {{ total_received }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card stats-card">
+                            <div class="card-body">
+                                <h6>Outstanding</h6>
+                                <h3 class="text-danger">KES {{ total_outstanding }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Period Actions -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title">Period Actions</h6>
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'restore_from_archive' period.period_id %}" class="btn btn-info" onclick="return confirm('Restore all transactions from this period?')">
+                                        <i class="fas fa-history"></i> Restore to Active
+                                    </a>
+                                    <a href="{% url 'delete_period' period.period_id %}" class="btn btn-danger" onclick="return confirm('WARNING: This will permanently delete this period and ALL its transactions. Continue?')">
+                                        <i class="fas fa-trash"></i> Delete Period
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Archived Transactions Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">
+                            <i class="fas fa-list"></i> Archived Transactions
+                            {% if period %}
+                                ({{ period.name }})
+                            {% endif %}
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Client</th>
+                                        <th>Machine Model</th>
+                                        <th>Amount Charged</th>
+                                        <th>Amount Paid</th>
+                                        <th>Status</th>
+                                        <th>Method</th>
+                                        <th>Archive Period</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for transaction in transactions %}
+                                    <tr>
+                                        <td>{{ transaction.date|date:"M d, Y" }}</td>
+                                        <td>{{ transaction.client.name }}</td>
+                                        <td>{{ transaction.machine_model }}</td>
+                                        <td>KES {{ transaction.amount_charged }}</td>
+                                        <td>KES {{ transaction.amount_paid }}</td>
+                                        <td>
+                                            <span class="{% if transaction.payment_status == 'paid' %}paid-status{% elif transaction.payment_status == 'unpaid' %}unpaid-status{% else %}partial-status{% endif %}">
+                                                {{ transaction.get_payment_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>{{ transaction.get_payment_method_display }}</td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ transaction.archive_period }}</span>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="8" class="text-center">No archived transactions found.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

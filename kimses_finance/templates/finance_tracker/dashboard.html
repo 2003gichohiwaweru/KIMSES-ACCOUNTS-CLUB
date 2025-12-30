@@ -8,6 +8,7 @@
             <div class="card-body">
                 <h5 class="card-title">Total Records</h5>
                 <h2 class="text-primary">{{ total_records }}</h2>
+                <small class="text-muted">Active Transactions</small>
             </div>
         </div>
     </div>
@@ -16,6 +17,7 @@
             <div class="card-body">
                 <h5 class="card-title">Total Received</h5>
                 <h2 class="text-success">KES {{ total_received }}</h2>
+                <small class="text-muted">Active Period</small>
             </div>
         </div>
     </div>
@@ -24,13 +26,19 @@
             <div class="card-body">
                 <h5 class="card-title">Total Outstanding</h5>
                 <h2 class="text-danger">KES {{ total_outstanding }}</h2>
+                <small class="text-muted">Active Period</small>
             </div>
         </div>
     </div>
     <div class="col-md-3 mb-4">
-        <div class="card stats-card">
+        <div class="card stats-card bg-light">
             <div class="card-body">
-                <h5 class="card-title">Excel File</h5>
+                <h5 class="card-title">Current Period</h5>
+                <h6 class="text-success">{{ active_period.name }}</h6>
+                <small class="text-muted">
+                    {{ active_period.start_date|date:"M d" }} - {{ active_period.end_date|date:"M d, Y" }}
+                </small>
+                <br>
                 <small>
                     {% if file_info.exists %}
                         Last export: {{ file_info.last_modified|date:"m/d/Y, h:i A" }}
@@ -49,21 +57,115 @@
         <div class="card">
             <div class="card-body">
                 <h5 class="card-title">Quick Actions</h5>
-                <a href="{% url 'add_transaction' %}" class="btn btn-primary">
-                    <i class="fas fa-plus"></i> Add New Transaction
-                </a>
-                <a href="{% url 'export_excel' %}" class="btn btn-success">
-                    <i class="fas fa-file-excel"></i> Export to Excel
-                </a>
-                <!-- Download Excel Button - Add this line -->
-                {% if file_info.exists %}
-                <a href="{% url 'download_excel' %}" class="btn btn-warning">
-                    <i class="fas fa-download"></i> Download Excel File
-                </a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'add_transaction' %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Add New Transaction
+                    </a>
+                    <a href="{% url 'export_excel' %}" class="btn btn-success">
+                        <i class="fas fa-file-excel"></i> Export to Excel
+                    </a>
+                    <!-- Download Excel Button - Add this line -->
+                    {% if file_info.exists %}
+                    <a href="{% url 'download_excel' %}" class="btn btn-warning">
+                        <i class="fas fa-download"></i> Download Excel File
+                    </a>
+                    {% endif %}
+                    <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#clientModal">
+                        <i class="fas fa-user-plus"></i> Add New Client
+                    </button>
+                    
+                    <!-- New Archive Management Buttons -->
+                    <a href="{% url 'start_new_period' %}" class="btn btn-danger">
+                        <i class="fas fa-calendar-plus"></i> Start New Period
+                    </a>
+                    <a href="{% url 'view_archived_transactions' %}" class="btn btn-secondary">
+                        <i class="fas fa-archive"></i> View Archive
+                    </a>
+                    <a href="{% url 'financial_summary' %}" class="btn btn-info">
+                        <i class="fas fa-chart-pie"></i> Financial Summary
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Financial Periods Overview -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-history"></i> Recent Financial Periods
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Period Name</th>
+                                <th>Date Range</th>
+                                <th>Transactions</th>
+                                <th>Total Charged</th>
+                                <th>Total Received</th>
+                                <th>Outstanding</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for period in financial_periods|slice:":5" %}
+                            <tr>
+                                <td>
+                                    <strong>{{ period.name }}</strong>
+                                    {% if period.is_active %}
+                                    <span class="badge bg-success ms-1">Active</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ period.start_date|date:"M d, Y" }}<br>
+                                    to {{ period.end_date|date:"M d, Y" }}
+                                </td>
+                                <td>{{ period.total_transactions }}</td>
+                                <td>KES {{ period.total_charged|floatformat:2 }}</td>
+                                <td>KES {{ period.total_paid|floatformat:2 }}</td>
+                                <td>KES {{ period.total_outstanding|floatformat:2 }}</td>
+                                <td>
+                                    {% if period.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Archived</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        {% if not period.is_active %}
+                                        <a href="{% url 'view_archived_period' period.period_id %}" class="btn btn-info" title="View Archive">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{% url 'export_archive_excel' period.period_id %}" class="btn btn-success" title="Export Excel">
+                                            <i class="fas fa-file-excel"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center">No financial periods created yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if financial_periods.count > 5 %}
+                <div class="text-center mt-2">
+                    <a href="{% url 'financial_summary' %}" class="btn btn-sm btn-outline-primary">
+                        View All Periods <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
                 {% endif %}
-                <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#clientModal">
-                    <i class="fas fa-user-plus"></i> Add New Client
-                </button>
             </div>
         </div>
     </div>
@@ -73,10 +175,13 @@
 <div class="row">
     <div class="col-12">
         <div class="card">
-            <div class="card-header">
+            <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="card-title mb-0">
-                    <i class="fas fa-list"></i> Transactions Preview (Sorted by Date)
+                    <i class="fas fa-list"></i> Active Transactions (Sorted by Date)
                 </h5>
+                <span class="badge bg-primary">
+                    {{ total_records }} Transaction{{ total_records|pluralize }}
+                </span>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -112,13 +217,13 @@
                                 </td>
                                 <td>{{ transaction.get_payment_method_display }}</td>
                                 <td>
-                                    <div class="btn-group" role="group">
-                                        <a href="{% url 'edit_transaction' transaction.transaction_id %}" class="btn btn-sm btn-primary">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{% url 'edit_transaction' transaction.transaction_id %}" class="btn btn-primary">
                                             <i class="fas fa-edit"></i> Edit
                                         </a>
                                         <form method="post" action="{% url 'delete_transaction' transaction.transaction_id %}" class="d-inline">
                                             {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this transaction?')">
+                                            <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this transaction?')">
                                                 <i class="fas fa-trash"></i> Delete
                                             </button>
                                         </form>
@@ -127,12 +232,59 @@
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="8" class="text-center">No transactions found.</td>
+                                <td colspan="8" class="text-center">
+                                    No active transactions found. 
+                                    <a href="{% url 'add_transaction' %}">Add your first transaction</a> or 
+                                    <a href="{% url 'view_archived_transactions' %}">view archived transactions</a>.
+                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats Summary -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted">Ready for New Period?</h6>
+                <p class="card-text">
+                    <small>When you're ready to start fresh, archive current transactions and begin a new financial period.</small>
+                </p>
+                <a href="{% url 'start_new_period' %}" class="btn btn-outline-danger btn-sm">
+                    <i class="fas fa-calendar-plus"></i> Start New Period
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted">Archive Management</h6>
+                <p class="card-text">
+                    <small>View and manage archived transactions from previous financial periods.</small>
+                </p>
+                <a href="{% url 'view_archived_transactions' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-archive"></i> View Archive
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted">Financial Overview</h6>
+                <p class="card-text">
+                    <small>See complete financial summary across all periods and active transactions.</small>
+                </p>
+                <a href="{% url 'financial_summary' %}" class="btn btn-outline-info btn-sm">
+                    <i class="fas fa-chart-pie"></i> Financial Summary
+                </a>
             </div>
         </div>
     </div>
